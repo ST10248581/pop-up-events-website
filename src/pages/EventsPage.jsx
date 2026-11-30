@@ -1,8 +1,9 @@
-import EventCard from '../EventCard'
-import { getEvents } from '../events'
+import EventList from '../EventList'
+import { getUpcomingEvents } from '../events'
+import useLoad from '../useLoad'
 
 export default function EventsPage() {
-  const events = getEvents()
+  const { data: events, loading, error } = useLoad(() => getUpcomingEvents())
 
   return (
     <section className="events-section page-section">
@@ -12,15 +13,12 @@ export default function EventsPage() {
         <p>Markets, family days and celebrations. There's something for everyone.</p>
       </div>
 
-      {events.length === 0 ? (
-        <p className="status-message">No upcoming events right now. Check back soon!</p>
-      ) : (
-        <div className="event-grid">
-          {events.map((event) => (
-            <EventCard event={event} key={event.id} />
-          ))}
-        </div>
-      )}
+      <EventList
+        events={events}
+        loading={loading}
+        error={error}
+        emptyMessage="No upcoming events right now. Check back soon!"
+      />
     </section>
   )
 }

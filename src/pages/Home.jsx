@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
-import EventCard from '../EventCard'
-import { getEvents } from '../events'
+import EventList from '../EventList'
+import { getUpcomingEvents } from '../events'
+import useLoad from '../useLoad'
 
 export default function Home() {
+  const { data: events, loading, error } = useLoad(() => getUpcomingEvents({ limit: 3 }))
+
   return (
     <>
       <section className="hero" id="home">
@@ -54,11 +57,18 @@ export default function Home() {
           <p>There is something special waiting for everyone.</p>
         </div>
 
-        <div className="event-grid">
-          {getEvents().map((event) => (
-            <EventCard event={event} key={event.id} />
-          ))}
-        </div>
+        <EventList
+          events={events}
+          loading={loading}
+          error={error}
+          emptyMessage="New events are coming soon. Follow us to hear first!"
+        />
+
+        {events?.length > 0 && (
+          <p className="see-all-events">
+            <Link to="/events" className="outline-button">See All Events</Link>
+          </p>
+        )}
       </section>
 
       <section className="join-section" id="join">

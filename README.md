@@ -19,6 +19,7 @@ Steps to get the site running and finish the brief. The tasks run from the quick
 - [ ] 4. Make sure `.env` is listed in `.gitignore`.
 - [ ] 5. Run `npm install`.
 - [ ] 6. Export the existing database schema, for example with `npx supabase db dump --schema public > supabase/schema.sql`, and commit it so the database is tracked in the repo.
+- [ ] 7. Apply the migrations waiting in `supabase/migrations/` (currently just the Phase 3 events migration).
 
 ---
 
@@ -70,7 +71,7 @@ Steps to get the site running and finish the brief. The tasks run from the quick
 - [ ] Enable row-level security (RLS) on every table.
 - [ ] `profiles`: users can read and update only their own row and **cannot change their own `role`**.
 - [ ] `vendor_onboarding_applications`: vendors can read only their own application; only admins can read all of them or update any.
-- [ ] `review_vendor_application` RPC: add a check inside the function that the caller is an admin, using `SECURITY DEFINER` and a role check.
+- [ ] `review_vendor_application` RPC: add a check inside the function that the caller is an admin, using `SECURITY DEFINER` and a role check. The `public.is_admin()` helper from the Phase 3 migration can be used for this.
 - [ ] Test with a non-admin account that you can't read other users' data or approve yourself.
 
 ### 1.8 Deploy (1 hr)
@@ -104,20 +105,26 @@ Steps to get the site running and finish the brief. The tasks run from the quick
 
 ## Phase 3: Markets & events (2–3 days)
 
+Built offline while Supabase is unavailable. All data access goes through `src/events.js`. In dev, when there's no `.env` or a `?preview=` is set, it uses in-memory sample events from `src/mockEvents.js` (edits last until you reload). Production builds always use Supabase, and the sample data is left out of the bundle.
+
 ### 3.1 Database
-- [ ] Create an `events` table: `id`, `title`, `description`, `venue`, `start_at`, `end_at`, `image_url`, `ticket_price`, `ticket_capacity`, `stall_price`, `stall_capacity`, `status` (draft/published/cancelled), `created_at`.
-- [ ] RLS: anyone can read published events; only admins can insert, update or delete.
-- [ ] Create a Supabase Storage bucket `event-images` (public read, admin write).
+- [x] Write the migration `supabase/migrations/20261130000000_events.sql`: the `events` table with `id`, `title`, `description`, `venue`, `start_at`, `end_at`, `image_url`, `ticket_price`, `ticket_capacity`, `stall_price`, `stall_capacity`, `status` (draft/published/cancelled), `created_at`. It also adds `category` (shown on the event cards) and `updated_at`, plus checks for non-negative prices/capacities and an end time after the start.
+- [x] RLS (in the migration): anyone can read published **and cancelled** events, so old links show a cancellation notice instead of a 404. Only admins can read drafts or insert, update or delete. Admin checks use a new `public.is_admin()` helper that 1.7 can reuse.
+- [x] Storage bucket `event-images` (in the migration): public read, admin write, JPG/PNG/WebP up to 5 MB.
+- [ ] **Apply the migration** once Supabase is connected (SQL editor, or `npx supabase db push`). Before running it, check that the project doesn't already have an `is_admin()` function or `events` table that it would clash with.
+- [ ] Test RLS: logged out and as a customer you see only published/cancelled events and can't write; as an admin you can do everything, including uploading images.
 
 ### 3.2 Admin event management
-- [ ] Add an admin page to list all events.
-- [ ] Add a create/edit form with all the fields above, including image upload to `event-images`.
-- [ ] Add publish, unpublish and cancel actions.
+- [x] Add an admin page to list all events: `/admin/events`, also in the admin nav as "Manage Events".
+- [x] Add a create/edit form with all the fields above, including image upload to `event-images` (`/admin/events/new` and `/admin/events/:id/edit`).
+- [x] Add publish, unpublish and cancel actions, plus "Reopen as draft" for cancelled events.
+- [ ] Test against the real database, including image upload. Until then, preview with `?preview=admin` (e.g. `http://localhost:5173/admin/events?preview=admin`).
 
 ### 3.3 Public event pages
-- [ ] Replace the hard-coded "Coming Soon" cards on the homepage with published events from the database.
-- [ ] Add an `/events` list page.
-- [ ] Add an `/events/:id` detail page showing the description, date, venue, image and price, with a "Buy tickets" button for Phase 5.
+- [x] Replace the hard-coded "Coming Soon" cards on the homepage with the next 3 published events from the database, plus a "See All Events" button.
+- [x] Add an `/events` list page showing published events that haven't finished yet, soonest first.
+- [x] Add an `/events/:id` detail page showing the description, date, time, venue, image, ticket price and stall price, with a "Buy tickets" button for Phase 5. Cancelled events show a notice, and drafts are only visible to admins.
+- [ ] Once the migration is applied, add the real events through the admin page. Until then the live site shows "New events are coming soon" on the homepage.
 
 ---
 

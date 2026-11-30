@@ -6,6 +6,8 @@ import Login from './Login'
 import ForgotPassword from './ForgotPassword'
 import ResetPassword from './ResetPassword'
 import AdminDashboard from './AdminDashboard'
+import AdminEvents from './AdminEvents'
+import AdminEventForm from './AdminEventForm'
 import VendorDashboard from './VendorDashboard'
 import MyAccount from './MyAccount'
 import VendorApplicationStatus from './VendorApplicationStatus'
@@ -164,11 +166,14 @@ export default function App() {
   const navigate = useNavigate()
   const closeMenu = () => setMenuOpen(false)
 
-  const roleLink =
-    userRole === 'admin' ? { to: '/admin', label: 'Vendor Applications' }
-      : hasOpenApplication ? { to: '/vendor', label: 'My Application' }
-        : userRole === 'vendor' ? { to: '/vendor', label: 'My Business' }
-          : null
+  const roleLinks =
+    userRole === 'admin' ? [
+      { to: '/admin', label: 'Vendor Applications', end: true },
+      { to: '/admin/events', label: 'Manage Events' },
+    ]
+      : hasOpenApplication ? [{ to: '/vendor', label: 'My Application' }]
+        : userRole === 'vendor' ? [{ to: '/vendor', label: 'My Business' }]
+          : []
 
   async function handleLogout() {
     closeMenu()
@@ -205,7 +210,9 @@ export default function App() {
 
           {user ? (
             <>
-              {roleLink && <NavLink to={roleLink.to} onClick={closeMenu}>{roleLink.label}</NavLink>}
+              {roleLinks.map((link) => (
+                <NavLink key={link.to} to={link.to} end={link.end} onClick={closeMenu}>{link.label}</NavLink>
+              ))}
               <NavLink to="/account" title={`Logged in as ${user.email}`} onClick={closeMenu}>My Account</NavLink>
               <button type="button" className="nav-button logout-button" onClick={handleLogout}>
                 Log Out
@@ -241,6 +248,18 @@ export default function App() {
           <Route
             path="/admin"
             element={<RequireAuth auth={auth} roles={['admin']}><AdminDashboard /></RequireAuth>}
+          />
+          <Route
+            path="/admin/events"
+            element={<RequireAuth auth={auth} roles={['admin']}><AdminEvents /></RequireAuth>}
+          />
+          <Route
+            path="/admin/events/new"
+            element={<RequireAuth auth={auth} roles={['admin']}><AdminEventForm key="new" /></RequireAuth>}
+          />
+          <Route
+            path="/admin/events/:id/edit"
+            element={<RequireAuth auth={auth} roles={['admin']}><AdminEventForm /></RequireAuth>}
           />
           <Route path="*" element={<NotFound />} />
         </Routes>
