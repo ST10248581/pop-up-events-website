@@ -1,3 +1,5 @@
+import VendorPhotoGallery from './VendorPhotoGallery'
+
 const STATUS_COPY = {
   pending_review: {
     label: 'Under review',
@@ -16,7 +18,7 @@ function getAdminNotes(application) {
   return application.admin_notes ?? application.review_notes ?? application.notes ?? null
 }
 
-export default function VendorApplicationStatus({ application }) {
+export default function VendorApplicationStatus({ application, user }) {
   const copy = STATUS_COPY[application.status] ?? STATUS_COPY.pending_review
   const statusClass = application.status === 'declined' ? 'declined' : 'pending'
   const adminNotes = getAdminNotes(application)
@@ -48,6 +50,14 @@ export default function VendorApplicationStatus({ application }) {
           <div className="account-panel">
             <h2>Notes from our team</h2>
             <p className="admin-notes">{adminNotes}</p>
+          </div>
+        )}
+
+        {application.status === 'pending_review' && user && (
+          <div className="account-panel">
+            <h2>Product photos</h2>
+            <p>Add photos of what you sell to help our team review your application.</p>
+            <VendorPhotoGallery vendorId={user.id} editable />
           </div>
         )}
 

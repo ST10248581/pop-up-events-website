@@ -69,7 +69,8 @@ export default function EventDetail() {
 
         {!cancelled && event.stall_price !== null && event.stall_price !== undefined && (
           <p className="account-panel-hint event-vendor-hint">
-            Want a stall? <Link to="/register">Apply as a vendor</Link>. Stall booking opens soon.
+            Want a stall? Approved vendors can <Link to="/vendor/stalls">book one here</Link>. New to Pop Up Events?{' '}
+            <Link to="/register">Apply as a vendor</Link>.
           </p>
         )}
       </article>

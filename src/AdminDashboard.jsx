@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { getDevPreview } from './devPreview'
+import VendorPhotoGallery from './VendorPhotoGallery'
 
 // Signup stores the vendor's details as business_email / business_phone / business_description.
 // TODO(Phase 1.6): once the schema is exported, confirm the table uses these names and drop the
@@ -123,6 +124,15 @@ export default function AdminDashboard() {
                 <strong>Applied:</strong>{' '}
                 {new Date(application.created_at).toLocaleDateString()}
               </p>
+
+              <div className="account-panel">
+                <h2>Product photos</h2>
+                {application.user_id ? (
+                  <VendorPhotoGallery vendorId={application.user_id} />
+                ) : (
+                  <p className="account-panel-hint">Photos can't be shown: this application isn't linked to a user account.</p>
+                )}
+              </div>
 
               <label>Notes for the vendor</label>
               <textarea

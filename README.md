@@ -19,7 +19,7 @@ Steps to get the site running and finish the brief. The tasks run from the quick
 - [ ] 4. Make sure `.env` is listed in `.gitignore`.
 - [ ] 5. Run `npm install`.
 - [ ] 6. Export the existing database schema, for example with `npx supabase db dump --schema public > supabase/schema.sql`, and commit it so the database is tracked in the repo.
-- [ ] 7. Apply the migrations waiting in `supabase/migrations/` (currently just the Phase 3 events migration).
+- [ ] 7. Apply the migrations waiting in `supabase/migrations/`, oldest first: `20261130000000_events.sql` (Phase 3), then `20261201000000_vendor_photos_and_stalls.sql` (Phase 4).
 
 ---
 
@@ -57,13 +57,13 @@ Steps to get the site running and finish the brief. The tasks run from the quick
 ### 1.5 Basic screens for customers and pending vendors (1–2 hrs)
 - [x] Customer, logged in: show a simple "My Account" page with a placeholder for "My Tickets" (filled in during Phase 5).
 - [x] Vendor, pending or declined: show the application status and any admin notes instead of sending them to the homepage.
-- [ ] Test with real accounts once Supabase is connected. The lookup assumes `vendor_onboarding_applications.user_id`, and the notes column is read as `admin_notes`, `review_notes` or `notes`; confirm both in 1.6. Until then, preview the screens in dev with `?preview=customer`, `?preview=pending` or `?preview=declined`.
+- [ ] Test with real accounts once Supabase is connected. The lookup assumes `vendor_onboarding_applications.user_id`, and the notes column is read as `admin_notes`, `review_notes` or `notes`; confirm both in 1.6. Until then, preview the screens in dev with `?preview=customer`, `?preview=pending`, `?preview=declined` or `?preview=vendor` (approved vendor).
 
 ### 1.6 Check that database field names match (1–2 hrs)
 - [ ] Compare the columns in `vendor_onboarding_applications` with what the code reads and writes.
 - [x] Known mismatch: signup saves `business_email` and `business_description`, but the admin screen reads `email` and `description`. Pick one set of names and update the code or the database to match. (Code side done: standardised on `business_*`.)
 - [ ] Once the schema is exported, confirm the table uses `business_email` / `business_phone` / `business_description`, then remove the fallback to the old names in `applicationDetails()` in `src/AdminDashboard.jsx`.
-- [ ] Check the `vendor_profiles` table that `VendorDashboard.jsx` reads and writes. It's not mentioned elsewhere in this plan, and it uses `email` / `phone` / `description`.
+- [ ] Check the `vendor_profiles` table that the vendor dashboard reads and writes (all access is now in `src/vendorProfile.js`). It's not mentioned elsewhere in this plan, and it uses `email` / `phone` / `description`.
 - [ ] Check that the signup trigger creates the `profiles` row and the application row.
 - [ ] Test the full flow: register as a vendor, then the admin approves, then the vendor sees the approved dashboard.
 
@@ -130,26 +130,41 @@ Built offline while Supabase is unavailable. All data access goes through `src/e
 
 ## Phase 4: Vendor photos & stall booking (3–4 days)
 
+Built offline while Supabase is unavailable, in the same way as Phase 3. Everything is in one migration, `supabase/migrations/20261201000000_vendor_photos_and_stalls.sql`. Data access goes through `src/vendorPhotos.js`, `src/stallBookings.js` and `src/vendorProfile.js`. In dev, without `.env` or with a `?preview=`, they use in-memory sample data from `src/mockVendorData.js`. Production builds always use Supabase, and the sample data is left out of the bundle.
+
+Preview links (`npm run dev`):
+- Approved vendor (profile, photos, stall booking): `http://localhost:5173/vendor?preview=vendor` and `/vendor/stalls?preview=vendor`
+- Applicant adding photos: `http://localhost:5173/vendor?preview=pending`
+- Admin review with photos: `http://localhost:5173/admin?preview=admin`
+- Admin stall bookings: `http://localhost:5173/admin/events?preview=admin`, then **Stall Bookings** on an event
+
+Assumptions to confirm in 1.6: an approved vendor is a `profiles` row with `role = 'vendor'`, and `vendor_id` columns point at the vendor's login (`auth.users.id`), not at a `vendor_profiles` row.
+
+- [ ] **Apply the migration** after the Phase 3 one (it uses `events`, `is_admin()` and `set_updated_at()` from it).
+
 ### 4.1 Product photo uploads
-- [ ] Create a private Storage bucket `vendor-photos`. Vendors can upload only to their own folder (`{user_id}/...`); admins can read everything.
-- [ ] Create a `vendor_photos` table: `id`, `vendor_id`, `storage_path`, `caption`, `created_at`.
-- [ ] Add an upload UI to the vendor application/dashboard that accepts multiple images and limits file type and size (e.g. 5 MB max).
-- [ ] Show a gallery on the vendor dashboard with a delete option.
+- [x] Create a private Storage bucket `vendor-photos`. Vendors can upload only to their own folder (`{user_id}/...`); admins can read everything. (JPG/PNG/WebP up to 5 MB, enforced by the bucket.)
+- [x] Create a `vendor_photos` table: `id`, `vendor_id`, `storage_path`, `caption`, `created_at`. RLS lets vendors manage only their own rows, admins can read and delete any, and a trigger caps each vendor at 12 photos.
+- [x] Add an upload UI to the vendor application/dashboard that accepts multiple images and limits file type and size (5 MB max). It's on the approved-vendor dashboard and on the "under review" status page, so applicants can add photos for the admin review.
+- [x] Show a gallery on the vendor dashboard with a delete option.
+- [ ] Test against the real database: upload, view and delete as a vendor, and check that a vendor can't see another vendor's photos.
+- [ ] Optional: let vendors add or edit captions. The column exists, but there's no screen for it yet.
 
 ### 4.2 Admin review shows photos
-- [ ] In the admin application review, show each vendor's photos using signed URLs.
-- [ ] Add a notes field and approve/decline buttons (these already exist; check they still work).
+- [x] In the admin application review, show each vendor's photos using signed URLs (valid for 1 hour). This relies on `vendor_onboarding_applications.user_id` (see 1.6).
+- [ ] Add a notes field and approve/decline buttons (these already exist; check they still work). They're unchanged and still work in preview; test them against the real database.
 
 ### 4.3 Application status notifications
 - [ ] Email the vendor when their application is approved or declined, using a Supabase Edge Function or database webhook plus the SMTP provider from 2.3.
 
 ### 4.4 Stall booking
-- [ ] Create a `stall_bookings` table: `id`, `event_id`, `vendor_id`, `status` (requested/confirmed/cancelled), `paid` (bool), `created_at`.
-- [ ] Enforce in the database (RLS or a trigger) that **only approved vendors** can create a booking.
-- [ ] Enforce stall capacity per event so no booking can go over `stall_capacity`.
-- [ ] Vendor UI: an event list with a "Book a stall" button, and a "My bookings" list.
-- [ ] Admin UI: stall bookings for each event, with the option to confirm or cancel.
-- [ ] Optional: stall fee payment, which reuses the Phase 5 payment flow.
+- [x] Create a `stall_bookings` table: `id`, `event_id`, `vendor_id`, `status` (requested/confirmed/cancelled), `paid` (bool), `created_at`. It also has `updated_at`, and each vendor can hold only one active booking per event.
+- [x] Enforce in the database (RLS or a trigger) that **only approved vendors** can create a booking. Vendors can't write to the table directly: they go through the `book_stall` and `cancel_stall_booking` functions, and a trigger checks every insert or reopen (approved vendor, published event that hasn't finished, stall capacity set).
+- [x] Enforce stall capacity per event so no booking can go over `stall_capacity`. Requested and confirmed bookings both count. The trigger locks the event row, so two vendors can't both take the last stall at the same moment.
+- [x] Vendor UI: an event list with a "Book a stall" button, and a "My bookings" list (`/vendor/stalls`, "Book a Stall" in the nav). It shows stalls left, and vendors can cancel a request until it's confirmed; after that they contact the team.
+- [x] Admin UI: stall bookings for each event, with the option to confirm or cancel (`/admin/events/:id/stalls`, linked from Manage Events). It also has mark paid/not paid for manual payments, and reopen for cancelled bookings.
+- [ ] Test against the real database: book as an approved vendor, try booking as a pending vendor (should fail), fill an event to capacity, and confirm, cancel and mark paid as an admin.
+- [ ] Optional: stall fee payment, which reuses the Phase 5 payment flow. Until then, admins use "Mark Paid".
 
 ---
 

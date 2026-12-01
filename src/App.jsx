@@ -8,7 +8,9 @@ import ResetPassword from './ResetPassword'
 import AdminDashboard from './AdminDashboard'
 import AdminEvents from './AdminEvents'
 import AdminEventForm from './AdminEventForm'
+import AdminStallBookings from './AdminStallBookings'
 import VendorDashboard from './VendorDashboard'
+import VendorStalls from './VendorStalls'
 import MyAccount from './MyAccount'
 import VendorApplicationStatus from './VendorApplicationStatus'
 import RequireAuth from './RequireAuth'
@@ -154,9 +156,15 @@ function GuestOnly({ auth, children }) {
 
 // /vendor: approved vendors get their dashboard; anyone with an open application sees its status.
 function VendorPage({ auth }) {
-  if (auth.hasOpenApplication) return <VendorApplicationStatus application={auth.vendorApplication} />
+  if (auth.hasOpenApplication) return <VendorApplicationStatus application={auth.vendorApplication} user={auth.user} />
   if (auth.userRole === 'vendor') return <VendorDashboard user={auth.user} />
   return <Navigate to="/account" replace />
+}
+
+// /vendor/stalls: approved vendors only.
+function VendorStallsPage({ auth }) {
+  if (auth.userRole !== 'vendor' || auth.hasOpenApplication) return <Navigate to="/vendor" replace />
+  return <VendorStalls user={auth.user} />
 }
 
 export default function App() {
@@ -172,7 +180,10 @@ export default function App() {
       { to: '/admin/events', label: 'Manage Events' },
     ]
       : hasOpenApplication ? [{ to: '/vendor', label: 'My Application' }]
-        : userRole === 'vendor' ? [{ to: '/vendor', label: 'My Business' }]
+        : userRole === 'vendor' ? [
+          { to: '/vendor', label: 'My Business', end: true },
+          { to: '/vendor/stalls', label: 'Book a Stall' },
+        ]
           : []
 
   async function handleLogout() {
@@ -246,6 +257,10 @@ export default function App() {
             element={<RequireAuth auth={auth}><VendorPage auth={auth} /></RequireAuth>}
           />
           <Route
+            path="/vendor/stalls"
+            element={<RequireAuth auth={auth}><VendorStallsPage auth={auth} /></RequireAuth>}
+          />
+          <Route
             path="/admin"
             element={<RequireAuth auth={auth} roles={['admin']}><AdminDashboard /></RequireAuth>}
           />
@@ -260,6 +275,10 @@ export default function App() {
           <Route
             path="/admin/events/:id/edit"
             element={<RequireAuth auth={auth} roles={['admin']}><AdminEventForm /></RequireAuth>}
+          />
+          <Route
+            path="/admin/events/:id/stalls"
+            element={<RequireAuth auth={auth} roles={['admin']}><AdminStallBookings /></RequireAuth>}
           />
           <Route path="*" element={<NotFound />} />
         </Routes>

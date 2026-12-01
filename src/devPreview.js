@@ -1,8 +1,9 @@
 // Dev-only: preview logged-in screens without Supabase.
 // Usage (npm run dev): http://localhost:5173/?preview=customer
-// Options: customer | pending | declined | admin
-// (The approved-vendor dashboard queries Supabase directly, so it can't be previewed this way.)
+// Options: customer | pending | declined | vendor (approved) | admin
 // Always returns null in production builds, and the mock data below is stripped from the bundle.
+
+import { supabase } from './supabase'
 
 // Read once on first load, so the preview survives navigating to pages without ?preview= in the URL.
 let cached
@@ -41,6 +42,7 @@ export function getDevPreview() {
       applications: [
         {
           id: 'preview-app-1',
+          user_id: 'preview-vendor-1',
           status: 'pending_review',
           business_name: 'Preview Crafts & Co',
           contact_name: 'Thandi Preview',
@@ -52,6 +54,7 @@ export function getDevPreview() {
         {
           // Old-style column names, to check the fallback still renders
           id: 'preview-app-2',
+          user_id: 'preview-vendor-2',
           status: 'pending_review',
           business_name: 'Legacy Bakes',
           contact_name: 'Sipho Example',
@@ -64,7 +67,17 @@ export function getDevPreview() {
     },
   }
 
+  previews.vendor = { role: 'vendor', application: application('approved', null) }
+
   const preview = previews[new URLSearchParams(window.location.search).get('preview')]
   cached = preview ? { user, ...preview } : null
   return cached
+}
+
+// Data modules (events.js, vendorPhotos.js, stallBookings.js, vendorProfile.js) use in-memory sample
+// data in dev when Supabase isn't configured or a ?preview= is set. Always false in production.
+// Callers must also check import.meta.env.DEV inline, or Vite can't strip the sample data from the bundle.
+export function shouldUseMockData() {
+  if (!import.meta.env.DEV) return false
+  return !supabase || Boolean(getDevPreview())
 }

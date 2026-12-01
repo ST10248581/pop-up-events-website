@@ -1,127 +1,82 @@
-
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { Link } from 'react-router-dom'
+import { getVendorProfile, isProfilePreviewData, saveVendorProfile } from './vendorProfile'
+import VendorPhotoGallery from './VendorPhotoGallery'
+import useLoad from './useLoad'
 
 export default function VendorDashboard({ user }) {
+  const { data: loaded, loading, error } = useLoad(() => getVendorProfile(user.id), [user.id])
   const [profile, setProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    async function loadProfile() {
-      const { data, error } = await supabase
-        .from('vendor_profiles')
-        .select('*')
-        .eq('user_id', user.id)
-        .single()
+    if (loaded) setProfile(loaded)
+  }, [loaded])
 
-      if (error) {
-        setMessage('Could not load your business profile: ' + error.message)
-      } else {
-        setProfile(data)
-      }
+  const update = (field) => (e) => setProfile({ ...profile, [field]: e.target.value })
 
-      setLoading(false)
-    }
-
-    loadProfile()
-  }, [user.id])
-
-  async function saveProfile(e) {
+  async function handleSave(e) {
     e.preventDefault()
+    setSaving(true)
     setMessage('')
-
-    const { error } = await supabase
-      .from('vendor_profiles')
-      .update({
-        business_name: profile.business_name,
-        contact_name: profile.contact_name,
-        email: profile.email,
-        phone: profile.phone,
-        description: profile.description,
-      })
-      .eq('user_id', user.id)
-
-    setMessage(
-      error ? 'Could not save changes: ' + error.message
-        : 'Your business profile has been updated.'
-    )
+    try {
+      await saveVendorProfile(user.id, profile)
+      setMessage(`Your business profile has been updated.${isProfilePreviewData() ? ' (Preview only: nothing was saved.)' : ''}`)
+    } catch (err) {
+      setMessage('Could not save changes: ' + err.message)
+    }
+    setSaving(false)
   }
 
   if (loading) return <p className="status-message">Loading your business profile...</p>
 
-  if (!profile) {
-    return (
-      <section className="register-page">
-        <div className="register-card vendor-dashboard">
-          <p className="eyebrow">POP UP EVENTS</p>
-          <h1>Vendor Dashboard</h1>
-          <p>{message || 'Your vendor profile could not be found.'}</p>
-        </div>
-      </section>
-    )
-  }
-
   return (
-    <section className="register-page">
+    <section className="register-page vendor-page">
       <div className="register-card vendor-dashboard">
         <p className="eyebrow">POP UP EVENTS</p>
         <h1>Welcome to your Vendor Dashboard</h1>
-        <p>Manage your business details below.</p>
 
-        <form onSubmit={saveProfile}>
-          <label>Business name</label>
-          <input
-            value={profile.business_name || ''}
-            onChange={e => setProfile({
-              ...profile,
-              business_name: e.target.value
-            })}
-            required
-          />
+        {error || !profile ? (
+          <p>{error ? 'Could not load your business profile: ' + error.message : 'Your vendor profile could not be found.'}</p>
+        ) : (
+          <>
+            <p>Manage your business details below.</p>
 
-          <label>Contact person</label>
-          <input
-            value={profile.contact_name || ''}
-            onChange={e => setProfile({
-              ...profile,
-              contact_name: e.target.value
-            })}
-          />
+            <form onSubmit={handleSave}>
+              <label htmlFor="business_name">Business name</label>
+              <input id="business_name" value={profile.business_name || ''} onChange={update('business_name')} required />
 
-          <label>Business email</label>
-          <input
-            type="email"
-            value={profile.email || ''}
-            onChange={e => setProfile({
-              ...profile,
-              email: e.target.value
-            })}
-          />
+              <label htmlFor="contact_name">Contact person</label>
+              <input id="contact_name" value={profile.contact_name || ''} onChange={update('contact_name')} />
 
-          <label>Business phone</label>
-          <input
-            value={profile.phone || ''}
-            onChange={e => setProfile({
-              ...profile,
-              phone: e.target.value
-            })}
-          />
+              <label htmlFor="email">Business email</label>
+              <input id="email" type="email" value={profile.email || ''} onChange={update('email')} />
 
-          <label>Business description</label>
-          <textarea
-            value={profile.description || ''}
-            onChange={e => setProfile({
-              ...profile,
-              description: e.target.value
-            })}
-            rows="4"
-          />
+              <label htmlFor="phone">Business phone</label>
+              <input id="phone" value={profile.phone || ''} onChange={update('phone')} />
 
-          <button type="submit">Save Business Profile</button>
-        </form>
+              <label htmlFor="description">Business description</label>
+              <textarea id="description" value={profile.description || ''} onChange={update('description')} rows="4" />
 
-        {message && <p className="register-message">{message}</p>}
+              <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Business Profile'}</button>
+            </form>
+
+            {message && <p className="register-message">{message}</p>}
+          </>
+        )}
+      </div>
+
+      <div className="register-card vendor-dashboard">
+        <h2 className="card-heading">Book a stall</h2>
+        <p>See upcoming markets with stalls available and keep track of your bookings.</p>
+        <Link to="/vendor/stalls" className="primary-button">View Stalls & Bookings</Link>
+      </div>
+
+      <div className="register-card vendor-dashboard">
+        <h2 className="card-heading">Product photos</h2>
+        <p>Show customers and our team what you sell.</p>
+        <VendorPhotoGallery vendorId={user.id} editable />
       </div>
     </section>
   )

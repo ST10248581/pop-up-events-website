@@ -974,3 +974,134 @@ a {
     row-gap: 12px;
   }
 }
+
+/* Vendor photos & stall booking (Phase 4) */
+
+.vendor-page {
+  flex-direction: column;
+  align-items: center;
+  gap: 25px;
+}
+
+.card-heading {
+  font-size: 1.4rem;
+  color: #0F4D4A;
+  margin: 0 0 10px;
+}
+
+.vendor-dashboard .primary-button {
+  display: inline-block;
+  margin-top: 10px;
+}
+
+.admin-event h2 a {
+  color: inherit;
+}
+
+.admin-event h2 a:hover {
+  text-decoration: underline;
+}
+
+.admin-event p.stall-meta {
+  margin-top: 6px;
+  color: #333;
+}
+
+.paid-badge {
+  margin-left: 8px;
+}
+
+.photo-grid {
+  list-style: none;
+  padding: 0;
+  margin: 15px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.photo-grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.photo-grid img,
+.photo-missing {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #eee;
+}
+
+.photo-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.photo-grid p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #666;
+  overflow-wrap: anywhere;
+}
+
+.photo-delete {
+  align-self: flex-start;
+  font-size: 0.9rem;
+  color: #8B2E3C;
+}
+
+.photo-delete:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.photo-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.photo-upload label.outline-button {
+  position: relative;
+  margin: 0;
+  padding: 11px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.photo-upload label.outline-button.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Visually hidden but still keyboard-focusable via the label */
+.photo-upload input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.photo-upload label.outline-button:focus-within {
+  outline: 2px solid #D4AF37;
+  outline-offset: 2px;
+}
+
+.photo-upload .account-panel-hint,
+.vendor-photos .register-message {
+  margin: 0;
+}
+
+.vendor-photos .register-message {
+  margin-top: 12px;
+}

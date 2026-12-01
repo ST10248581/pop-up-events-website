@@ -3,7 +3,7 @@
 // In dev, without Supabase or with ?preview=, it uses in-memory sample events instead (changes last until reload).
 
 import { supabase } from './supabase'
-import { getDevPreview } from './devPreview'
+import { getDevPreview, shouldUseMockData } from './devPreview'
 import { createMockEvents } from './mockEvents'
 
 export const EVENT_STATUSES = ['draft', 'published', 'cancelled']
@@ -18,12 +18,10 @@ const EDITABLE_FIELDS = [
 let mockEvents = null
 
 function usingMock() {
-  if (!import.meta.env.DEV) return false
-  if (!supabase || getDevPreview()) {
-    mockEvents ??= createMockEvents()
-    return true
-  }
-  return false
+  // Keep the DEV check inline and create sample data only in here: that is what lets production builds drop it.
+  if (!import.meta.env.DEV || !shouldUseMockData()) return false
+  mockEvents ??= createMockEvents()
+  return true
 }
 
 export function isPreviewData() {

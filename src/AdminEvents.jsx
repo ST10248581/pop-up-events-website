@@ -65,6 +65,9 @@ export default function AdminEvents() {
 
                   <div className="event-actions">
                     <Link to={`/admin/events/${event.id}/edit`} className="outline-button">Edit</Link>
+                    {event.stall_capacity !== null && event.stall_capacity !== undefined && (
+                      <Link to={`/admin/events/${event.id}/stalls`} className="outline-button">Stall Bookings</Link>
+                    )}
 
                     {event.status === 'draft' && (
                       <button type="button" disabled={busy} onClick={() => changeStatus(event, 'published')}>
