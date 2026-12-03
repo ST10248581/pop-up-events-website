@@ -19,7 +19,7 @@ Steps to get the site running and finish the brief. The tasks run from the quick
 - [ ] 4. Make sure `.env` is listed in `.gitignore`.
 - [ ] 5. Run `npm install`.
 - [ ] 6. Export the existing database schema, for example with `npx supabase db dump --schema public > supabase/schema.sql`, and commit it so the database is tracked in the repo.
-- [ ] 7. Apply the migrations waiting in `supabase/migrations/`, oldest first: `20261130000000_events.sql` (Phase 3), then `20261201000000_vendor_photos_and_stalls.sql` (Phase 4).
+- [ ] 7. Apply the migrations waiting in `supabase/migrations/`, oldest first: `20261130000000_events.sql` (Phase 3), then `20261201000000_vendor_photos_and_stalls.sql` (Phase 4), then `20261202000000_orders_and_tickets.sql` (Phases 5 and 6).
 
 ---
 
@@ -170,14 +170,24 @@ Assumptions to confirm in 1.6: an approved vendor is a `profiles` row with `role
 
 ## Phase 5: Ticket sales & payments (4–6 days, the most complex)
 
+The parts that don't depend on the payment provider (5.2, the "My Tickets" page in 5.5, and all of Phase 6) were built offline while Supabase is unavailable, in the same way as Phases 3 and 4. The database side is in `supabase/migrations/20261202000000_orders_and_tickets.sql`, and data access goes through `src/tickets.js`. In dev, without `.env` or with a `?preview=`, it uses in-memory sample tickets from `src/mockTickets.js`. Production builds always use Supabase, and the sample data is left out of the bundle. The migration was tested against Postgres 17 (PGlite, with stand-ins for Supabase's `auth` and `storage` schemas), covering RLS, issuing tickets twice for the same order, every scan result and refunds.
+
+Preview links (`npm run dev`):
+- Customer tickets: `http://localhost:5173/account?preview=customer`
+- Ticket scanner: `http://localhost:5173/scan?preview=admin`. Pick "The Treasure Patch Market", then type `TREA-SURE-2345` (valid once, then already used), `USED-TKET-2345` (already used), `KDSD-AYXX-2345` (wrong event) or `CANC-LLED-2345` (void). The camera also works on `localhost`: point it at a QR code from the customer preview on another screen.
+
+- [ ] **Apply the migration** after the Phase 3 one (it uses `events`, `is_admin()` and `set_updated_at()` from it).
+
 ### 5.1 Choose a payment provider
 - [ ] Confirm with the client which provider to use. **PayFast** or **Yoco** suits South Africa (ZAR); **Stripe** works if they're eligible.
 - [ ] Create a merchant account and get sandbox/test keys.
 
 ### 5.2 Database
-- [ ] Create an `orders` table: `id`, `user_id`, `event_id`, `quantity`, `amount`, `status` (pending/paid/failed/refunded), `provider_ref`, `created_at`.
-- [ ] Create a `tickets` table: `id` (UUID), `order_id`, `event_id`, `user_id`, `code` (random and unguessable), `status` (valid/used/void), `used_at`, `used_by`.
-- [ ] RLS: customers can read only their own orders and tickets; only the server (service role) can create tickets or mark them paid.
+- [x] Create an `orders` table: `id`, `user_id`, `event_id`, `quantity`, `amount`, `status` (pending/paid/failed/refunded), `provider_ref`, `created_at`. It also has `provider`, `paid_at` and `updated_at`. Quantity is capped at 1–20 per order, and each provider reference can belong to only one order.
+- [x] Create a `tickets` table: `id` (UUID), `order_id`, `event_id`, `user_id`, `code` (random and unguessable), `status` (valid/used/void), `used_at`, `used_by`. Codes are 12 characters with no look-alikes such as 0/O or 1/I, giving 60 random bits. They're shown as `7KQM-4TXR-9WHC` so they can be typed in by hand.
+- [x] RLS: customers can read only their own orders and tickets; only the server (service role) can create tickets or mark them paid. Customers have no write access at all. Admins can read everything but change tickets only through `redeem_ticket` (Phase 6).
+- [x] Refunding an order (`status = 'refunded'`) voids its unused tickets automatically.
+- [ ] Test RLS against the real database: a customer sees only their own tickets, and another customer sees none.
 
 ### 5.3 Checkout (server side, never in the browser)
 - [ ] Write a Supabase Edge Function `create-checkout` that:
@@ -192,26 +202,31 @@ Assumptions to confirm in 1.6: an approved vendor is a `profiles` row with `role
   - verifies the provider's signature (or PayFast ITN validation)
   - marks the order `paid`; this must be safe to run twice
   - creates one `tickets` row per quantity, each with a unique code
+
+  The last two steps are already in the database: after verifying the payment, the webhook only needs to call `issue_tickets_for_order(order_id, provider_ref)` with the service role. It locks the order, marks it paid, and creates the tickets only the first time, so repeat webhooks are harmless.
 - [ ] Register the webhook URL in the provider dashboard.
 - [ ] Test with sandbox payments, covering success, failure and a duplicate webhook.
 
 ### 5.5 Deliver tickets
-- [ ] Generate a QR code from each ticket's `code`, using e.g. the `qrcode` npm package.
+- [x] Generate a QR code from each ticket's `code`, using the `qrcode` npm package (`src/TicketQR.jsx`). The QR code holds only the ticket code.
 - [ ] Email the buyer their tickets after payment (QR image or a link to the tickets page).
-- [ ] Add a "My Tickets" page in `/account` showing each ticket's QR code, event and status.
+- [x] Add a "My Tickets" page in `/account` showing each ticket's QR code, event and status (`src/MyTickets.jsx`). Upcoming tickets are grouped by event with a QR code each. Used tickets show the check-in time instead of a QR code, and past or cancelled ones are folded away under "Past and cancelled".
+- [ ] Test with real tickets once 5.3 and 5.4 are done.
 
 ---
 
 ## Phase 6: Scanning tickets at the event (1–2 days)
 
-- [ ] Add an admin-only `/scan` page that uses the phone camera, with e.g. `html5-qrcode` (needs HTTPS, which the live site has).
-- [ ] Write an Edge Function or RPC `redeem-ticket` that:
-  - confirms the caller is an admin or staff member
-  - looks up the ticket by `code` and checks it belongs to the selected event
+Built offline alongside 5.2. See the preview links at the top of Phase 5.
+
+- [x] Add an admin-only `/scan` page that uses the phone camera, with `html5-qrcode` (needs HTTPS, which the live site has). It's "Scan Tickets" in the admin nav (`src/AdminScan.jsx`). Pick the event, then tap Start Camera. The scanner library loads only when the camera starts, so it isn't in the main bundle.
+- [x] Write an RPC `redeem_ticket(p_code, p_event_id)` (in the Phase 5 migration) that:
+  - confirms the caller is an admin (there is no staff role yet; add one to `redeem_ticket` and the `/scan` route guard if gate staff shouldn't be full admins)
+  - looks up the ticket by `code` and checks it belongs to the selected event. Codes are accepted in upper or lower case, with or without dashes.
   - marks it `used` with `used_at` and `used_by` in a **single update**, so the same ticket can't be scanned twice at once
-  - returns clear results: ✅ valid, ⚠️ already used (with the time), ❌ invalid or wrong event
-- [ ] Show the result full-screen in green, amber or red, then go back to scanning.
-- [ ] Add a manual code entry fallback for damaged screens.
+  - returns clear results: ✅ valid, ⚠️ already used (with the time), ❌ invalid, wrong event (naming the right one) or void (refunded)
+- [x] Show the result full-screen in green, amber or red, then go back to scanning. Green clears itself after 2.5 seconds, and amber or red waits for a tap. The phone vibrates where supported. The same QR code is ignored for a few seconds after a result, so a ticket still held up to the camera doesn't immediately show "already used".
+- [x] Add a manual code entry fallback for damaged screens.
 - [ ] Test on a real phone with tickets printed out and shown on screen.
 
 ---

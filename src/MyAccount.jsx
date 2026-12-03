@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import MyTickets from './MyTickets'
 
 export default function MyAccount({ user }) {
   const fullName = user.user_metadata?.full_name
@@ -30,12 +30,7 @@ export default function MyAccount({ user }) {
 
         <div className="account-panel">
           <h2>My Tickets</h2>
-          {/* Filled in during work plan Phase 5 (ticket sales) */}
-          <p>You don't have any tickets yet.</p>
-          <p className="account-panel-hint">
-            Tickets you buy for our events will appear here, ready to show at the gate.
-          </p>
-          <Link to="/events" className="primary-button">Browse Events</Link>
+          <MyTickets user={user} />
         </div>
       </div>
     </section>

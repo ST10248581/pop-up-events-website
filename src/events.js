@@ -35,7 +35,7 @@ function requireSupabase() {
 const byStart = (a, b) => new Date(a.start_at) - new Date(b.start_at)
 
 // Still running or yet to start. Events with no end time stay listed for the rest of their start day.
-function isUpcoming(event, now = new Date()) {
+export function isUpcoming(event, now = new Date()) {
   if (event.end_at) return new Date(event.end_at) >= now
   const startOfToday = new Date(now)
   startOfToday.setHours(0, 0, 0, 0)

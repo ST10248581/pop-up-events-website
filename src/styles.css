@@ -1105,3 +1105,214 @@ a {
 .vendor-photos .register-message {
   margin-top: 12px;
 }
+
+/* My Tickets (Phase 5.5) */
+
+.ticket-event {
+  margin-top: 20px;
+}
+
+.ticket-event h3 {
+  font-size: 1.1rem;
+  margin: 0 0 4px;
+}
+
+.ticket-event h3 a {
+  color: #0F4D4A;
+}
+
+.ticket-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 14px;
+}
+
+.ticket-card {
+  background: white;
+  border: 1px dashed #0F4D4A;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ticket-card.used,
+.ticket-card.void {
+  border-color: #ccc;
+}
+
+.ticket-card-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ticket-number {
+  font-weight: 600;
+  color: #0F4D4A;
+}
+
+.ticket-qr {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.ticket-qr.placeholder {
+  background: #F3EFE8;
+  border-radius: 8px;
+}
+
+.ticket-unavailable {
+  color: #666;
+  margin: 20px 0;
+}
+
+.account-panel .ticket-code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  margin: 10px 0 0;
+}
+
+.account-panel .ticket-code.small {
+  font-size: 0.9rem;
+  color: #666;
+  margin-top: 4px;
+}
+
+.past-tickets {
+  margin: 20px 0;
+}
+
+.past-tickets summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #0F4D4A;
+}
+
+/* Scan tickets (Phase 6) */
+
+.register-card select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+  background: white;
+  margin: 8px 0;
+}
+
+.scan-page > label {
+  display: block;
+  font-weight: 600;
+  margin-top: 10px;
+}
+
+.scan-camera {
+  margin-top: 15px;
+}
+
+.scan-camera.on {
+  background: #111;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.scan-reader video {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+
+.scan-manual {
+  margin-top: 25px;
+  padding-top: 15px;
+  border-top: 1px solid #eee;
+}
+
+.scan-manual-row {
+  display: flex;
+  gap: 10px;
+}
+
+.scan-manual-row input {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.register-card .scan-manual-row button[type="submit"] {
+  margin-top: 0;
+  padding: 13px 22px;
+  font-weight: 600;
+}
+
+.register-card .scan-manual-row button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.scan-result {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 30px;
+  border: none;
+  color: white;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.scan-result.valid {
+  background: #1E7B4F;
+}
+
+.scan-result.warning {
+  background: #B7791F;
+}
+
+.scan-result.error {
+  background: #B3261E;
+}
+
+.scan-result-icon {
+  font-size: 7rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.scan-result-title {
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+
+.scan-result-detail {
+  font-size: 1.3rem;
+  max-width: 28ch;
+}
+
+.scan-result-code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.scan-result-hint {
+  margin-top: 20px;
+  opacity: 0.85;
+}

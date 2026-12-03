@@ -74,7 +74,7 @@ export function getDevPreview() {
   return cached
 }
 
-// Data modules (events.js, vendorPhotos.js, stallBookings.js, vendorProfile.js) use in-memory sample
+// Data modules (events.js, vendorPhotos.js, stallBookings.js, vendorProfile.js, tickets.js) use in-memory sample
 // data in dev when Supabase isn't configured or a ?preview= is set. Always false in production.
 // Callers must also check import.meta.env.DEV inline, or Vite can't strip the sample data from the bundle.
 export function shouldUseMockData() {

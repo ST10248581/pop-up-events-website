@@ -9,6 +9,7 @@ import AdminDashboard from './AdminDashboard'
 import AdminEvents from './AdminEvents'
 import AdminEventForm from './AdminEventForm'
 import AdminStallBookings from './AdminStallBookings'
+import AdminScan from './AdminScan'
 import VendorDashboard from './VendorDashboard'
 import VendorStalls from './VendorStalls'
 import MyAccount from './MyAccount'
@@ -178,6 +179,7 @@ export default function App() {
     userRole === 'admin' ? [
       { to: '/admin', label: 'Vendor Applications', end: true },
       { to: '/admin/events', label: 'Manage Events' },
+      { to: '/scan', label: 'Scan Tickets' },
     ]
       : hasOpenApplication ? [{ to: '/vendor', label: 'My Application' }]
         : userRole === 'vendor' ? [
@@ -279,6 +281,10 @@ export default function App() {
           <Route
             path="/admin/events/:id/stalls"
             element={<RequireAuth auth={auth} roles={['admin']}><AdminStallBookings /></RequireAuth>}
+          />
+          <Route
+            path="/scan"
+            element={<RequireAuth auth={auth} roles={['admin']}><AdminScan /></RequireAuth>}
           />
           <Route path="*" element={<NotFound />} />
         </Routes>
